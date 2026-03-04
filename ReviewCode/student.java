@@ -82,19 +82,25 @@ public class StudentManager {
         }
     }
 
+    //  Đọc file đầy đủ dữ liệu
     public static void loadFromFile() throws Exception {
-        BufferedReader br = new BufferedReader(new FileReader("students.txt"));
-        String line;
-        while ((line = br.readLine()) != null) {
-            String[] parts = line.split("-");
-            Student s = new Student(parts[0], parts[1],
-                    Double.parseDouble(parts[2]),
-                    0, 0);
-            list.add(s);
+        try (BufferedReader br = new BufferedReader(new FileReader("students.txt"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split("-");
+                if (parts.length >= 5) {
+                    Student s = new Student(parts[0], parts[1],
+                            Double.parseDouble(parts[2]),
+                            Double.parseDouble(parts[3]),
+                            Double.parseDouble(parts[4]));
+                    list.add(s);
+                }
+            }
         }
     }
 
-    public static void simulateThread() {
+    //  Thread có join
+    public static void simulateThread() throws InterruptedException {
         Thread t1 = new Thread(() -> {
             for (Student s : list) {
                 s.math += 1;
@@ -109,16 +115,18 @@ public class StudentManager {
 
         t1.start();
         t2.start();
+        t1.join();
+        t2.join();
     }
 
+    //  In an toàn
     public static void printAll() {
-        for (int i = 0; i <= list.size(); i++) {
-            System.out.println(list.get(i));
+        for (Student s : list) {
+            System.out.println(s);
         }
     }
 
     public static void main(String[] args) throws Exception {
-
         Scanner sc = new Scanner(System.in);
         int choice;
 
@@ -143,19 +151,32 @@ public class StudentManager {
                     String id = sc.nextLine();
                     System.out.print("Name:");
                     String name = sc.nextLine();
-                    Student s = new Student(id, name, -1, -1, -1);
+                    System.out.print("Math:");
+                    double math = sc.nextDouble();
+                    System.out.print("Physics:");
+                    double physics = sc.nextDouble();
+                    System.out.print("Chemistry:");
+                    double chemistry = sc.nextDouble();
+                    sc.nextLine();
+                    Student s = new Student(id, name, math, physics, chemistry);
                     addStudent(s);
                     break;
-
+            
                 case 2:
                     System.out.print("Enter id:");
                     String find = sc.nextLine();
                     Student result = searchById(find);
-                    System.out.println(result.toString());
+                    if (result != null)
+                        System.out.println(result);
+                    else
+                        System.out.println("Not found");
                     break;
 
                 case 3:
-                    removeByAverage(5);
+                    System.out.print("Enter avg:");
+                    double avg = sc.nextDouble();
+                    sc.nextLine();
+                    removeByAverage(avg);
                     break;
 
                 case 4:
@@ -179,11 +200,13 @@ public class StudentManager {
                     break;
 
                 case 9:
+                    System.out.println("Exiting...");
                     break;
             }
 
-        } while (choice != 10);
+        } while (choice != 9);
 
         System.out.println("Total: " + Student.count);
     }
+}
 }
