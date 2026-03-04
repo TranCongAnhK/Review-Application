@@ -20,7 +20,8 @@ class Student {
         this.chemistry = chemistry;
         count++;
     }
-
+    
+    //Sai công thức + có thể chia 0
     public double average() {
         int subjects = 0;
         if (math >= 0) subjects++;
@@ -186,4 +187,5 @@ public class StudentManager {
 
         System.out.println("Total: " + Student.count);
     }
+
 }
