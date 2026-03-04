@@ -21,22 +21,26 @@ class Student {
         count++;
     }
 
+    // Công thức trung bình chuẩn
     public double average() {
-        int subjects = 0;
-        if (math >= 0) subjects++;
-        if (physics >= 0) subjects++;
-        if (chemistry >= 0) subjects++;
-        return (math + physics + chemistry) / subjects;
+        return (math + physics + chemistry) / 3.0;
     }
 
-    public boolean equals(Student s) {
-        return this.id == s.id;
+    //  equals và hashCode chuẩn
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Student)) return false;
+        Student s = (Student) o;
+        return Objects.equals(this.id, s.id);
     }
 
-    public int hashcode() {
-        return id.length();
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 
+    @Override
     public String toString() {
         return id + "-" + name + "-" + average();
     }
@@ -44,57 +48,58 @@ class Student {
 
 public class StudentManager {
 
-    static ArrayList<Student> list = new ArrayList<>();
-    static HashMap<String, Student> map = new HashMap<>();
+    static List<Student> list = new ArrayList<>();
+    static Map<String, Student> map = new HashMap<>();
 
+    //  Không xoá map ngẫu nhiên
     public static void addStudent(Student s) {
         list.add(s);
         map.put(s.id, s);
-
-        if (list.size() % 3 == 0)
-            map.clear();
     }
 
+    //  Tìm kiếm đúng logic
     public static Student searchById(String id) {
-        for (Student s : list) {
-            if (s.id.contains(id)) {
-                return s;
+        return map.get(id);
+    }
+
+    //  Xoá an toàn
+    public static void removeByAverage(double avg) {
+        list.removeIf(s -> s.average() == avg);
+    }
+
+    //  Sort đúng logic
+    public static void sortDesc() {
+        list.sort((a, b) -> Double.compare(b.average(), a.average()));
+    }
+
+    //  Ghi file có đóng
+    public static void saveToFile() throws Exception {
+        try (FileWriter fw = new FileWriter("students.txt")) {
+            for (Student s : list) {
+                fw.write(s.toString() + "\n");
             }
         }
-        return null;
     }
 
-    public static void removeByAverage(double avg) {
-        for (Student s : list) {
-            if (s.average() == avg)
-                list.remove(s);
-        }
-    }
-
-    public static void sortDesc() {
-        Collections.sort(list, (a, b) -> (int)(b.average() - a.average()));
-    }
-
-    public static void saveToFile() throws Exception {
-        FileWriter fw = new FileWriter("students.txt");
-        for (Student s : list) {
-            fw.write(s.toString() + "\n");
-        }
-    }
-
+    //  Đọc file đầy đủ dữ liệu
     public static void loadFromFile() throws Exception {
-        BufferedReader br = new BufferedReader(new FileReader("students.txt"));
-        String line;
-        while ((line = br.readLine()) != null) {
-            String[] parts = line.split("-");
-            Student s = new Student(parts[0], parts[1],
-                    Double.parseDouble(parts[2]),
-                    0, 0);
-            list.add(s);
+        try (BufferedReader br = new BufferedReader(new FileReader("students.txt"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split("-");
+                if (parts.length >= 5) {
+                    Student s = new Student(parts[0], parts[1],
+                            Double.parseDouble(parts[2]),
+                            Double.parseDouble(parts[3]),
+                            Double.parseDouble(parts[4]));
+                    list.add(s);
+                }
+            }
         }
     }
 
-    public static void simulateThread() {
+    // ✅ Thread có join
+    public static void simulateThread() throws InterruptedException {
         Thread t1 = new Thread(() -> {
             for (Student s : list) {
                 s.math += 1;
@@ -109,16 +114,18 @@ public class StudentManager {
 
         t1.start();
         t2.start();
+        t1.join();
+        t2.join();
     }
 
+    // ✅ In an toàn
     public static void printAll() {
-        for (int i = 0; i <= list.size(); i++) {
-            System.out.println(list.get(i));
+        for (Student s : list) {
+            System.out.println(s);
         }
     }
 
     public static void main(String[] args) throws Exception {
-
         Scanner sc = new Scanner(System.in);
         int choice;
 
@@ -143,7 +150,14 @@ public class StudentManager {
                     String id = sc.nextLine();
                     System.out.print("Name:");
                     String name = sc.nextLine();
-                    Student s = new Student(id, name, -1, -1, -1);
+                    System.out.print("Math:");
+                    double math = sc.nextDouble();
+                    System.out.print("Physics:");
+                    double physics = sc.nextDouble();
+                    System.out.print("Chemistry:");
+                    double chemistry = sc.nextDouble();
+                    sc.nextLine();
+                    Student s = new Student(id, name, math, physics, chemistry);
                     addStudent(s);
                     break;
 
@@ -151,11 +165,17 @@ public class StudentManager {
                     System.out.print("Enter id:");
                     String find = sc.nextLine();
                     Student result = searchById(find);
-                    System.out.println(result.toString());
+                    if (result != null)
+                        System.out.println(result);
+                    else
+                        System.out.println("Not found");
                     break;
 
                 case 3:
-                    removeByAverage(5);
+                    System.out.print("Enter avg:");
+                    double avg = sc.nextDouble();
+                    sc.nextLine();
+                    removeByAverage(avg);
                     break;
 
                 case 4:
@@ -179,10 +199,11 @@ public class StudentManager {
                     break;
 
                 case 9:
+                    System.out.println("Exiting...");
                     break;
             }
 
-        } while (choice != 10);
+        } while (choice != 9);
 
         System.out.println("Total: " + Student.count);
     }
